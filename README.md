@@ -44,6 +44,5 @@ There is also `SFU_SM.SFUMinerNOTest` for the alternative implementation.
 
 ## Notes
 
-- `writeToFile()` is currently empty, so results are printed via `printStatistics()`.
+- If `outputFile` is provided, the miner writes a full skyline list plus summary statistics.
 - Update the default dataset path inside `SFUMinerTest` or pass a path via CLI.
-

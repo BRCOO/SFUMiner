@@ -1,6 +1,7 @@
 package SFU_SM;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 /**
  * SFUMiner: Skyline Frequency-Utility Sequential Pattern Mining.
@@ -43,7 +44,7 @@ public class SFUMiner {
     protected boolean isDebug;
     protected ArrayList<String> patterns;
     protected boolean isWriteToFile;
-//    protected String output;
+    protected String output;
 
     protected long currentTime;
 
@@ -68,11 +69,12 @@ public class SFUMiner {
 
     public SFUMiner(String pathname,String output) {
         this.pathname = pathname;
+        this.output = output;
 
         candidateCount = 0;
         searchSpaceCount = 0;
         isDebug = false;
-        isWriteToFile = true;
+        isWriteToFile = (output != null && !output.isEmpty());
     }
 
     public void runAlgo() throws IOException {
@@ -341,6 +343,54 @@ public class SFUMiner {
      * Write to file
      */
     protected void writeToFile() {
+        if (output == null || output.isEmpty()) {
+            return;
+        }
+
+        try {
+            File outFile = new File(output);
+            File parent = outFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+
+            writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(outFile), StandardCharsets.UTF_8));
+
+            writer.write("Skyline patterns");
+            writer.newLine();
+            for (Map.Entry<Integer, Integer> entry : skylineFU.entrySet()) {
+                int support = entry.getKey();
+                int utility = entry.getValue();
+                ArrayList<Integer> pattern = skylinePatternByFrequency.get(support);
+                writer.write("pattern=" + pattern + " support=" + support + " utility=" + utility);
+                writer.newLine();
+            }
+
+            writer.newLine();
+            writer.write("Statistics");
+            writer.newLine();
+            writer.write("time(s)=" + (System.currentTimeMillis() - currentTime) / 1000.0);
+            writer.newLine();
+            writer.write("maxMemory(MB)=" + MemoryLogger.getInstance().getMaxMemory());
+            writer.newLine();
+            writer.write("candidates=" + candidateCount);
+            writer.newLine();
+            writer.write("searchSpace=" + searchSpaceCount);
+            writer.newLine();
+            writer.write("skylineCount=" + skylineFU.size());
+            writer.newLine();
+        } catch (IOException e) {
+            System.err.println("[SFUMiner] Failed to write output: " + e.getMessage());
+        } finally {
+            if (writer != null) {
+                try {
+                    writer.close();
+                } catch (IOException ignored) {
+                    // ignore close failure
+                }
+                writer = null;
+            }
+        }
     }
 
     /**
